@@ -293,6 +293,30 @@ class ArraySchema<T> extends Schema<T[]> {
   }
 }
 
+type TupleOutput<T extends readonly Schema<unknown>[]> = { -readonly [K in keyof T]: Infer<T[K]> };
+
+class TupleSchema<T extends readonly Schema<unknown>[]> extends Schema<TupleOutput<T>> {
+  constructor(private readonly items: T) {
+    super();
+  }
+  _run(v: unknown, path: MutablePath, ctx: Ctx): Result<TupleOutput<T>> {
+    if (!Array.isArray(v)) return fail(ctx, path, `expected array, received ${describe(v)}`);
+    if (v.length !== this.items.length) {
+      return fail(ctx, path, `expected ${this.items.length} items, received ${v.length}`);
+    }
+    const out: unknown[] = [];
+    let ok = true;
+    for (const [i, item] of this.items.entries()) {
+      path.push(i);
+      const r = item._run(v[i], path, ctx);
+      path.pop();
+      if (r === INVALID) ok = false;
+      else out.push(r);
+    }
+    return ok ? (out as TupleOutput<T>) : INVALID;
+  }
+}
+
 type Shape = Record<string, Schema<unknown>>;
 type Simplify<T> = { [K in keyof T]: T[K] } & {};
 type OptionalKeys<S extends Shape> = {
@@ -414,6 +438,7 @@ export const s = {
   literal: <T extends LiteralValue>(value: T): Schema<T> => new LiteralSchema(value),
   enum: <const T extends readonly [string, ...string[]]>(values: T): Schema<T[number]> => new EnumSchema(values),
   array: <T>(item: Schema<T>, opts?: ArrayOptions): Schema<T[]> => new ArraySchema(item, opts),
+  tuple: <const T extends readonly Schema<unknown>[]>(items: T): Schema<TupleOutput<T>> => new TupleSchema(items),
   object: <S extends Shape>(shape: S, opts?: ObjectOptions): Schema<ObjectOutput<S>> => new ObjectSchema(shape, opts),
   record: <T>(value: Schema<T>): Schema<Record<string, T>> => new RecordSchema(value),
   union: <const T extends SchemaTuple>(options: T): Schema<Infer<T[number]>> =>

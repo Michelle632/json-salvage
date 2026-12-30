@@ -75,6 +75,28 @@ describe('s.date()', () => {
   });
 });
 
+describe('tuples', () => {
+  const Pair = s.tuple([s.string(), s.number()]);
+
+  it('infers each position and returns the validated values', () => {
+    expectTypeOf<Infer<typeof Pair>>().toEqualTypeOf<[string, number]>();
+    expect(ok(Pair.safeValidate(['x', 2]))).toEqual(['x', 2]);
+    expect(parse('["x","2"]', Pair, { coerce: true })).toEqual(['x', 2]);
+  });
+
+  it('requires an array of exactly the declared length', () => {
+    for (const value of [null, 'xy', ['x'], ['x', 2, 3]]) {
+      expect(Pair.safeValidate(value).success).toBe(false);
+    }
+    expect(ok(s.tuple([]).safeValidate([]))).toEqual([]);
+  });
+
+  it('reports every invalid position under the parent path', () => {
+    const result = s.object({ pair: Pair }).safeValidate({ pair: [1, 'x'] });
+    expect(issues(result).map((i) => i.path)).toEqual([['pair', 0], ['pair', 1]]);
+  });
+});
+
 describe('objects', () => {
   const O = s.object({ a: s.number(), b: s.string().optional() });
 

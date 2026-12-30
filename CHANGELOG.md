@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add `s.tuple()` for fixed-length arrays with validation and type inference at each position.
 - Add `s.date()` to validate ISO date strings and existing `Date` objects and return a `Date`.
 - Accept `#` line comments where whitespace is allowed during repair. Hashes inside strings stay intact.
 
